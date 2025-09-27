@@ -1,0 +1,401 @@
+#include <iostream>
+#include <cstring>
+using namespace std;
+
+class Human
+{
+  char *surname;
+  int id;
+  int borCount;
+  int borTotal;
+
+public:
+  Human()
+  {
+    surname = nullptr;
+    id = 0;
+    borCount = 0;
+    borTotal = 0;
+  }
+
+  Human(const char *s, int i)
+  {
+    surname = new char[strlen(s) + 1];
+    strcpy(surname, s);
+    id = i;
+    borCount = 0;
+    borTotal = 0;
+  }
+  ~Human()
+  {
+    delete[] surname;
+  }
+  bool CanBorrow()
+  {
+    return borCount < 3;
+  }
+  void AddBorrow()
+  {
+    borCount++;
+    borTotal++;
+  }
+  void ReturnBorrow()
+  {
+    if (borCount > 0)
+    {
+      borCount--;
+    }
+  }
+  void Print()
+  {
+    cout << "----PERSON INFO----" << endl;
+    cout << "Surname: " << surname << endl;
+    cout << "ID: " << id << endl;
+    cout << "Count of borrowed books: " << borCount << endl;
+    cout << "Total sum of borrowed books: " << borTotal << endl;
+  }
+  int getId()
+  {
+    return id;
+  }
+  int getTotalBorrows() { return borTotal; }
+};
+
+class Book
+{
+  char *bname;
+  char *author;
+  bool inStock;
+  int borrowerId;
+
+public:
+  Book()
+  {
+    bname = nullptr;
+    author = nullptr;
+    inStock = true;
+    borrowerId = -1;
+  }
+  Book(const char *n, const char *a)
+  {
+    bname = new char[strlen(n) + 1];
+    strcpy(bname, n);
+    author = new char[strlen(a) + 1];
+    strcpy(author, a);
+    inStock = true;
+    borrowerId = -1;
+  }
+  ~Book()
+  {
+    delete[] bname;
+    delete[] author;
+  }
+  void Take(int personID)
+  {
+    if (inStock)
+    {
+      inStock = false;
+      borrowerId = personID;
+      cout << "Book \"" << bname << "\" borrowed by user " << borrowerId << endl;
+    }
+    else
+    {
+      cout << "Book \"" << bname << "\" is already borrowed by ID " << borrowerId << endl;
+    }
+  }
+  void Return()
+  {
+    if (!inStock)
+    {
+      inStock = true;
+      borrowerId = -1;
+      cout << "Book \"" << bname << "\" returned to library." << endl;
+    }
+    else
+    {
+      cout << "Book \"" << bname << "\" is already in library." << endl;
+    }
+  }
+  bool isAvailable()
+  {
+    return inStock;
+  }
+  void Print()
+  {
+    cout << "----BOOK INFO----" << endl;
+    cout << "Book name: " << bname << endl;
+    cout << "Author: " << author << endl;
+    if (inStock == true)
+    {
+      cout << "In stock: " << inStock << endl;
+    }
+    if (inStock != true)
+    {
+      cout << "No in stock" << endl;
+    }
+  }
+  const char *getName()
+  {
+    return bname;
+  }
+  const char *getAuthor()
+  {
+    return author;
+  }
+  int getBorrowerId()
+  {
+    return borrowerId;
+  }
+};
+
+class Library
+{
+  Book **books;
+  int bookCount;
+  Human **users;
+  int userCount;
+
+public:
+  Library()
+  {
+    books = nullptr;
+    bookCount = 0;
+    users = nullptr;
+    userCount = 0;
+  }
+
+  ~Library()
+  {
+    for (int i = 0; i < bookCount; i++)
+    {
+      delete books[i];
+    }
+    delete[] books;
+
+    for (int i = 0; i < userCount; i++)
+    {
+      delete users[i];
+    }
+    delete[] users;
+  }
+
+  void AddBook(Book *b)
+  {
+    Book **temp = new Book *[bookCount + 1];
+    for (int i = 0; i < bookCount; i++)
+    {
+      temp[i] = books[i];
+    }
+    temp[bookCount] = b;
+    delete[] books;
+    books = temp;
+    bookCount++;
+  }
+
+  void AddUser(Human *h)
+  {
+    Human **temp = new Human *[userCount + 1];
+    for (int i = 0; i < userCount; i++)
+    {
+      temp[i] = users[i];
+    }
+    temp[userCount] = h;
+    delete[] users;
+    users = temp;
+    userCount++;
+  }
+
+  void SearchByName(const char *bname)
+  {
+    bool found = false;
+    for (int i = 0; i < bookCount; i++)
+    {
+      if (strcmp(books[i]->getName(), bname) == 0)
+      {
+        books[i]->Print();
+        found = true;
+      }
+    }
+    if (!found)
+    {
+      cout << "No book with this title" << endl;
+    }
+  }
+
+  void SearchByAuthor(const char *author)
+  {
+    bool found = false;
+    for (int i = 0; i < bookCount; i++)
+    {
+      if (strcmp(books[i]->getAuthor(), author) == 0)
+      {
+        books[i]->Print();
+        found = true;
+      }
+    }
+    if (!found)
+    {
+      cout << "No books with this author.\n";
+    }
+  }
+  void BorrowBook(const char *bname, int userID)
+  {
+    Book *foundBook = nullptr;
+    for (int i = 0; i < bookCount; i++)
+    {
+      if (strcmp(books[i]->getName(), bname) == 0)
+      {
+        foundBook = books[i];
+        break;
+      }
+    }
+    if (!foundBook)
+    {
+      cout << "Book not found\n";
+      return;
+    }
+    Human *foundUser = nullptr;
+    for (int i = 0; i < userCount; i++)
+    {
+      if (users[i]->getId() == userID)
+      {
+        foundUser = users[i];
+        break;
+      }
+    }
+    if (!foundUser)
+    {
+      cout << "User not found\n";
+      return;
+    }
+
+    if (foundUser->CanBorrow() && foundBook->isAvailable())
+    {
+      foundBook->Take(userID);
+      foundUser->AddBorrow();
+    }
+    else
+    {
+      cout << "Cannot borrow (limit reached or book unavailable)\n";
+    }
+  }
+
+  void ShowAllBooks()
+  {
+    for (int i = 0; i < bookCount; i++)
+    {
+      books[i]->Print();
+    }
+  }
+
+  void ShowAllUsers()
+  {
+    for (int i = 0; i < userCount; i++)
+    {
+      users[i]->Print();
+    }
+  }
+
+  void MostResVisitor()
+  {
+    if (userCount == 0)
+    {
+      cout << "No users yet.\n";
+      return;
+    }
+    Human *best = users[0];
+    for (int i = 1; i < userCount; i++)
+    {
+      if (users[i]->getTotalBorrows() > best->getTotalBorrows())
+      {
+        best = users[i];
+      }
+    }
+    cout << "Most frequent visitor:\n";
+    best->Print();
+  }
+};
+
+int main()
+{
+  Library lib;
+
+  int userCount;
+  cout << "Enter number of users: ";
+  cin >> userCount;
+  for (int i = 0; i < userCount; i++)
+  {
+    int len;
+    cout << "Enter surname length(number): ";
+    cin >> len;
+    cin.ignore();
+    char *name = new char[len + 1];
+    cout << "Enter surname: ";
+    cin.getline(name, len + 1);
+    int id;
+    cout << "Enter ID: ";
+    cin >> id;
+    Human *user = new Human(name, id);
+    lib.AddUser(user);
+    delete[] name;
+  }
+
+  int bookCount;
+  cout << "Enter number of books: ";
+  cin >> bookCount;
+  for (int i = 0; i < bookCount; i++)
+  {
+    int len1, len2;
+    cout << "Enter book title length(number): ";
+    cin >> len1;
+    cin.ignore();
+    char *bname = new char[len1 + 1];
+    cout << "Enter title: ";
+    cin.getline(bname, len1 + 1);
+
+    cout << "Enter author length(number): ";
+    cin >> len2;
+    cin.ignore();
+    char *author = new char[len2 + 1];
+    cout << "Enter author: ";
+    cin.getline(author, len2 + 1);
+
+    Book *book = new Book(bname, author);
+    lib.AddBook(book);
+
+    delete[] bname;
+    delete[] author;
+  }
+
+  cout << "--- ALL BOOKS IN LIBRARY ---" << endl;
+  lib.ShowAllBooks();
+
+  cout << "\nSearch book by name:\n";
+  int lenSearch;
+  cout << "Enter search name length(number): ";
+  cin >> lenSearch;
+  cin.ignore();
+  char *searchBN = new char[lenSearch + 1];
+  cin.getline(searchBN, lenSearch + 1);
+  lib.SearchByName(searchBN);
+  delete[] searchBN;
+
+  cout << "---- Borrow book test ----" << endl;
+  cout << "Enter user ID: ";
+  int uid;
+  cin >> uid;
+  cout << "Enter book name length to borrow: ";
+  int lenBorrow;
+  cin >> lenBorrow;
+  cin.ignore();
+  char *borrowTitle = new char[lenBorrow + 1];
+  cout << "Enter book name to borrow: ";
+  cin.getline(borrowTitle, lenBorrow + 1);
+  lib.BorrowBook(borrowTitle, uid);
+  delete[] borrowTitle;
+
+  cout << "\nAll books after borrowing:\n";
+  lib.ShowAllBooks();
+  cout << "\nMost frequent visitor:\n";
+  lib.MostResVisitor();
+}
